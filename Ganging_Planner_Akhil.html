@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offset Ganging Planner</title>
+    <style>
+        :root {
+            --bg-primary: #1e1e2e;
+            --bg-secondary: #252536;
+            --text-primary: #e4e4ef;
+            --text-secondary: #a5a5b6;
+            --accent: #6e56cf;
+            --accent-hover: #7d69d9;
+            --success: #4caf50;
+            --danger: #f44336;
+            --warning: #ff9800;
+            --border: #3a3a4a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: linear-gradient(90deg, #1a1a2e, #2d2d4e);
+            border-radius: 8px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            border-bottom: 2px solid var(--accent);
+        }
+
+        .header-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-primary);
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.3);
+        }
+
+        .header-subtitle {
+            font-size: 16px;
+            color: var(--text-secondary);
+            text-align: right;
+        }
+
+        .header-subtitle span {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        h1, h2, h3 {
+            margin-bottom: 15px;
+            color: var(--text-primary);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: var(--accent);
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 1200px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .section {
+            background-color: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        input, button, select {
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        input {
+            width: 100%;
+        }
+
+        button {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--accent-hover);
+        }
+
+        button.secondary {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        button.secondary:hover {
+            background-color: var(--border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background-color: var(--bg-primary);
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .actions button {
+            padding: 5px 10px;
+            font-size: 0.8rem;
+        }
+
+        .settings-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .setting {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .summary {
+            background-color: var(--success);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .preview-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .preview-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .preview-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .sheet-preview {
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .sheet-preview h3 {
+            margin-bottom: 10px;
+        }
+
+        .sheet-svg {
+            width: 100%;
+            height: 200px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+        }
+
+        .utilization {
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .controls button {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .job-rect {
+            stroke: #000;
+            stroke-width: 0.5;
+        }
+
+        .job-text {
+            font-size: 3px;
+            fill: #000;
+            text-anchor: middle;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-title">Offset Ganging Planner</div>
+        <div class="header-subtitle">Powered for Printpac Middle East Dubai<br>by <span>Akhilkumar</span></div>
+    </div>
+
+    <div class="container">
+        <div class="left-panel">
+            <div class="section">
+                <h2>Jobs</h2>
+                <div class="input-group">
+                    <label for="jobName">Name</label>
+                    <input type="text" id="jobName" placeholder="Job name">
+                </div>
+                <div class="input-group">
+                    <label for="jobWidth">Width (cm)</label>
+                    <input type="number" id="jobWidth" placeholder="Width" min="0.1" step="0.1">
+                </div>
+                <div class="input-group">
+                    <label for="jobHeight">Height (cm)</label>
+                    <input type="number" id="jobHeight" placeholder="Height" min="0.1" step="0.1">
+                </div>
+                <div class="input-group">
+                    <label for="jobQuantity">Quantity</label>
+                    <input type="number" id="jobQuantity" placeholder="Quantity" min="1">
+                </div>
+                <button id="addJob">Add Job</button>
+
+                <h3>Job List</h3>
+                <table id="jobsTable">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Width</th>
+                            <th>Height</th>
+                            <th>Quantity</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div class="section">
+                <h2>Stock Sheets</h2>
+                <div class="input-group">
+                    <label for="stockWidth">Width (cm)</label>
+                    <input type="number" id="stockWidth" placeholder="Width" min="1" step="0.1">
+                </div>
+                <div class="input-group">
+                    <label for="stockHeight">Height (cm)</label>
+                    <input type="number" id="stockHeight" placeholder="Height" min="1" step="0.1">
+                </div>
+                <button id="addStock">Add Stock Sheet</button>
+
+                <h3>Stock List</h3>
+                <table id="stockTable">
+                    <thead>
+                        <tr>
+                            <th>Width</th>
+                            <th>Height</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="section">
+                <h2>Settings</h2>
+                <div class="settings-group">
+                    <div class="setting">
+                        <input type="checkbox" id="allowRotation">
+                        <label for="allowRotation">Allow 90° Rotation</label>
+                    </div>
+                    <div class="setting">
+                        <input type="checkbox" id="tighterPacking">
+                        <label for="tighterPacking">Tighter Packing (first-fit-decreasing)</label>
+                    </div>
+                </div>
+                <button id="compute">Compute Layout</button>
+            </div>
+
+            <div class="section">
+                <h2>Results</h2>
+                <div id="resultsSummary"></div>
+                
+                <h3>Sheet Previews</h3>
+                <div class="preview-container" id="sheetPreviews"></div>
+                
+                <div class="controls">
+                    <button id="downloadSVG">Download SVGs</button>
+                    <button id="exportJSON">Export JSON</button>
+                    <button id="importJSON">Import JSON</button>
+                    <input type="file" id="importFile" accept=".json" style="display: none;">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Application state
+        const state = {
+            jobs: [],
+            stockSheets: [],
+            results: null,
+            currentSheetIndex: 0
+        };
+
+        // DOM elements
+        const elements = {
+            jobName: document.getElementById('jobName'),
+            jobWidth: document.getElementById('jobWidth'),
+            jobHeight: document.getElementById('jobHeight'),
+            jobQuantity: document.getElementById('jobQuantity'),
+            addJob: document.getElementById('addJob'),
+            jobsTable: document.getElementById('jobsTable').querySelector('tbody'),
+            
+            stockWidth: document.getElementById('stockWidth'),
+            stockHeight: document.getElementById('stockHeight'),
+            addStock: document.getElementById('addStock'),
+            stockTable: document.getElementById('stockTable').querySelector('tbody'),
+            
+            allowRotation: document.getElementById('allowRotation'),
+            tighterPacking: document.getElementById('tighterPacking'),
+            compute: document.getElementById('compute'),
+            
+            resultsSummary: document.getElementById('resultsSummary'),
+            sheetPreviews: document.getElementById('sheetPreviews'),
+            
+            downloadSVG: document.getElementById('downloadSVG'),
+            exportJSON: document.getElementById('exportJSON'),
+            importJSON: document.getElementById('importJSON'),
+            importFile: document.getElementById('importFile')
+        };
+
+        // Initialize with demo data
+        function initDemoData() {
+            state.jobs = [
+                { name: 'Label A', width: 24.5, height: 9.3, quantity: 2800 },
+                { name: 'Label B', width: 24.5, height: 5.3, quantity: 2800 },
+                { name: 'Label C', width: 12, height: 9.3, quantity: 3500 }
+            ];
+            
+            state.stockSheets = [
+                { width: 100, height: 70 },
+                { width: 70, height: 50 },
+                { width: 64, height: 90 }
+            ];
+            
+            renderJobsTable();
+            renderStockTable();
+        }
+
+        // Render jobs table
+        function renderJobsTable() {
+            elements.jobsTable.innerHTML = '';
+            state.jobs.forEach((job, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${job.name}</td>
+                    <td>${job.width} cm</td>
+                    <td>${job.height} cm</td>
+                    <td>${job.quantity}</td>
+                    <td class="actions">
+                        <button class="secondary delete-job" data-index="${index}">Delete</button>
+                    </td>
+                `;
+                elements.jobsTable.appendChild(row);
+            });
+            
+            // Add event listeners to delete buttons
+            document.querySelectorAll('.delete-job').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const index = parseInt(e.target.dataset.index);
+                    state.jobs.splice(index, 1);
+                    renderJobsTable();
+                });
+            });
+        }
+
+        // Render stock table
+        function renderStockTable() {
+            elements.stockTable.innerHTML = '';
+            state.stockSheets.forEach((sheet, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${sheet.width} cm</td>
+                    <td>${sheet.height} cm</td>
+                    <td class="actions">
+                        <button class="secondary delete-stock" data-index="${index}">Delete</button>
+                    </td>
+                `;
+                elements.stockTable.appendChild(row);
+            });
+            
+            // Add event listeners to delete buttons
+            document.querySelectorAll('.delete-stock').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const index = parseInt(e.target.dataset.index);
+                    state.stockSheets.splice(index, 1);
+                    renderStockTable();
+                });
+            });
+        }
+
+        // Add job event handler
+        elements.addJob.addEventListener('click', () => {
+            const name = elements.jobName.value.trim();
+            const width = parseFloat(elements.jobWidth.value);
+            const height = parseFloat(elements.jobHeight.value);
+            const quantity = parseInt(elements.jobQuantity.value);
+            
+            if (!name || isNaN(width) || isNaN(height) || isNaN(quantity) || width <= 0 || height <= 0 || quantity <= 0) {
+                alert('Please enter valid job details');
+                return;
+            }
+            
+            state.jobs.push({ name, width, height, quantity });
+            renderJobsTable();
+            
+            // Clear input fields
+            elements.jobName.value = '';
+            elements.jobWidth.value = '';
+            elements.jobHeight.value = '';
+            elements.jobQuantity.value = '';
+        });
+
+        // Add stock event handler
+        elements.addStock.addEventListener('click', () => {
+            const width = parseFloat(elements.stockWidth.value);
+            const height = parseFloat(elements.stockHeight.value);
+            
+            if (isNaN(width) || isNaN(height) || width <= 0 || height <= 0) {
+                alert('Please enter valid stock sheet dimensions');
+                return;
+            }
+            
+            state.stockSheets.push({ width, height });
+            renderStockTable();
+            
+            // Clear input fields
+            elements.stockWidth.value = '';
+            elements.stockHeight.value = '';
+        });
+
+        // Compute layout event handler
+        elements.compute.addEventListener('click', () => {
+            if (state.jobs.length === 0) {
+                alert('Please add at least one job');
+                return;
+            }
+            
+            if (state.stockSheets.length === 0) {
+                alert('Please add at least one stock sheet size');
+                return;
+            }
+            
+            const allowRotation = elements.allowRotation.checked;
+            const tighterPacking = elements.tighterPacking.checked;
+            
+            state.results = computeBestLayout(allowRotation, tighterPacking);
+            renderResults();
+        });
+
+        // Compute the best layout across all stock sheets
+        function computeBestLayout(allowRotation, tighterPacking) {
+            let bestResult = null;
+            
+            for (const sheet of state.stockSheets) {
+                const result = packJobsOnSheet(sheet, allowRotation, tighterPacking);
+                
+                if (!bestResult || result.utilization > bestResult.utilization) {
+                    bestResult = result;
+                    bestResult.sheetSize = sheet;
+                }
+            }
+            
+            return bestResult;
+        }
+
+        // Pack jobs on a specific sheet
+        function packJobsOnSheet(sheet, allowRotation, tighterPacking) {
+            // Generate all individual rectangles from jobs
+            const allItems = [];
+            state.jobs.forEach(job => {
+                for (let i = 0; i < job.quantity; i++) {
+                    allItems.push({
+                        name: job.name,
+                        width: job.width,
+                        height: job.height,
+                        rotated: false
+                    });
+                }
+            });
+            
+            // Sort items based on packing strategy
+            if (tighterPacking) {
+                // Sort by area descending (first-fit-decreasing)
+                allItems.sort((a, b) => (b.width * b.height) - (a.width * a.height));
+            } else {
+                // Sort by maximum side descending
+                allItems.sort((a, b) => Math.max(b.width, b.height) - Math.max(a.width, a.height));
+            }
+            
+            const sheets = [];
+            let currentSheet = createNewSheet(sheet.width, sheet.height);
+            
+            // Pack items using shelf algorithm
+            for (const item of allItems) {
+                let placed = false;
+                
+                // Try to place the item in existing shelves
+                for (const shelf of currentSheet.shelves) {
+                    if (tryPlaceInShelf(shelf, item, currentSheet, allowRotation)) {
+                        placed = true;
+                        break;
+                    }
+                }
+                
+                // If not placed, try to create a new shelf
+                if (!placed) {
+                    const newShelf = createNewShelf(currentSheet);
+                    
+                    if (tryPlaceInShelf(newShelf, item, currentSheet, allowRotation)) {
+                        currentSheet.shelves.push(newShelf);
+                        placed = true;
+                    }
+                }
+                
+                // If still not placed, create a new sheet
+                if (!placed) {
+                    sheets.push(currentSheet);
+                    currentSheet = createNewSheet(sheet.width, sheet.height);
+                    const newShelf = createNewShelf(currentSheet);
+                    
+                    if (tryPlaceInShelf(newShelf, item, currentSheet, allowRotation)) {
+                        currentSheet.shelves.push(newShelf);
+                    } else {
+                        // This should not happen if the sheet is large enough for the item
+                        console.error('Item too large for sheet:', item);
+                    }
+                }
+            }
+            
+            // Add the last sheet
+            if (currentSheet.items.length > 0) {
+                sheets.push(currentSheet);
+            }
+            
+            // Calculate utilization
+            const totalArea = sheets.reduce((sum, sheet) => sum + (sheet.width * sheet.height), 0);
+            const usedArea = allItems.reduce((sum, item) => sum + (item.width * item.height), 0);
+            const utilization = (usedArea / totalArea) * 100;
+            
+            return {
+                sheets,
+                utilization,
+                usedArea,
+                totalArea,
+                itemCount: allItems.length
+            };
+        }
+
+        // Create a new sheet
+        function createNewSheet(width, height) {
+            return {
+                width,
+                height,
+                shelves: [],
+                items: []
+            };
+        }
+
+        // Create a new shelf
+        function createNewShelf(sheet) {
+            // Find the highest Y coordinate to place the new shelf
+            const maxY = sheet.shelves.reduce((max, shelf) => Math.max(max, shelf.y + shelf.height), 0);
+            return {
+                y: maxY,
+                height: 0,
+                currentX: 0,
+                items: []
+            };
+        }
+
+        // Try to place an item in a shelf
+        function tryPlaceInShelf(shelf, item, sheet, allowRotation) {
+            let width = item.width;
+            let height = item.height;
+            let rotated = false;
+            
+            // Check if rotation is allowed and beneficial
+            if (allowRotation) {
+                const regularFit = (width <= sheet.width - shelf.currentX) && (height <= sheet.height - shelf.y);
+                const rotatedFit = (height <= sheet.width - shelf.currentX) && (width <= sheet.height - shelf.y);
+                
+                if (!regularFit && rotatedFit) {
+                    // Rotate the item
+                    [width, height] = [height, width];
+                    rotated = true;
+                }
+            }
+            
+            // Check if the item fits in the current shelf
+            if (shelf.currentX + width <= sheet.width && shelf.y + height <= sheet.height) {
+                // If this is the first item in the shelf, set the shelf height
+                if (shelf.items.length === 0) {
+                    shelf.height = height;
+                }
+                
+                // Place the item
+                const placedItem = {
+                    name: item.name,
+                    x: shelf.currentX,
+                    y: shelf.y,
+                    width,
+                    height,
+                    rotated
+                };
+                
+                shelf.items.push(placedItem);
+                sheet.items.push(placedItem);
+                shelf.currentX += width;
+                
+                return true;
+            }
+            
+            return false;
+        }
+
+        // Render results
+        function renderResults() {
+            if (!state.results) return;
+            
+            // Render summary
+            const { utilization, usedArea, totalArea, itemCount, sheets, sheetSize } = state.results;
+            elements.resultsSummary.innerHTML = `
+                <div class="summary">
+                    <h3>Best Stock Size: ${sheetSize.width} × ${sheetSize.height} cm</h3>
+                    <p>Sheets Used: ${sheets.length}</p>
+                    <p>Utilization: ${utilization.toFixed(2)}%</p>
+                    <p>Packed Area: ${usedArea.toFixed(2)} cm² / ${totalArea.toFixed(2)} cm²</p>
+                    <p>Items: ${itemCount}</p>
+                </div>
+            `;
+            
+            // Render sheet previews
+            elements.sheetPreviews.innerHTML = '';
+            for (let i = 0; i < Math.min(6, sheets.length); i++) {
+                const sheet = sheets[i];
+                const preview = document.createElement('div');
+                preview.className = 'sheet-preview';
+                preview.innerHTML = `
+                    <h3>Sheet ${i + 1}</h3>
+                    <div class="sheet-svg" id="sheet-${i}"></div>
+                    <div class="utilization">${calculateSheetUtilization(sheet).toFixed(2)}% utilized</div>
+                `;
+                elements.sheetPreviews.appendChild(preview);
+                
+                // Render SVG
+                renderSheetSVG(sheet, i);
+            }
+        }
+
+        // Calculate utilization for a single sheet
+        function calculateSheetUtilization(sheet) {
+            const totalArea = sheet.width * sheet.height;
+            const usedArea = sheet.items.reduce((sum, item) => sum + (item.width * item.height), 0);
+            return (usedArea / totalArea) * 100;
+        }
+
+        // Render sheet as SVG
+        function renderSheetSVG(sheet, index) {
+            const container = document.getElementById(`sheet-${index}`);
+            const svgNS = "http://www.w3.org/2000/svg";
+            const svg = document.createElementNS(svgNS, "svg");
+            svg.setAttribute("viewBox", `0 0 ${sheet.width} ${sheet.height}`);
+            svg.setAttribute("width", "100%");
+            svg.setAttribute("height", "100%");
+            svg.setAttribute("data-index", index);
+            
+            // Draw sheet background
+            const rect = document.createElementNS(svgNS, "rect");
+            rect.setAttribute("width", sheet.width);
+            rect.setAttribute("height", sheet.height);
+            rect.setAttribute("fill", "#2d2d3d");
+            rect.setAttribute("stroke", "#444");
+            rect.setAttribute("stroke-width", "0.5");
+            svg.appendChild(rect);
+            
+            // Draw items
+            const colors = ['#4caf50', '#2196f3', '#ff9800', '#e91e63', '#9c27b0', '#00bcd4'];
+            
+            sheet.items.forEach(item => {
+                const jobIndex = state.jobs.findIndex(j => j.name === item.name);
+                const color = colors[jobIndex % colors.length];
+                
+                const itemRect = document.createElementNS(svgNS, "rect");
+                itemRect.setAttribute("x", item.x);
+                itemRect.setAttribute("y", item.y);
+                itemRect.setAttribute("width", item.width);
+                itemRect.setAttribute("height", item.height);
+                itemRect.setAttribute("fill", color);
+                itemRect.setAttribute("class", "job-rect");
+                itemRect.setAttribute("data-name", item.name);
+                svg.appendChild(itemRect);
+                
+                // Add text label if there's enough space
+                if (item.width > 5 && item.height > 3) {
+                    const text = document.createElementNS(svgNS, "text");
+                    text.setAttribute("x", item.x + item.width / 2);
+                    text.setAttribute("y", item.y + item.height / 2);
+                    text.setAttribute("class", "job-text");
+                    text.textContent = item.name;
+                    svg.appendChild(text);
+                }
+            });
+            
+            container.innerHTML = '';
+            container.appendChild(svg);
+        }
+
+        // Download SVGs
+        elements.downloadSVG.addEventListener('click', () => {
+            if (!state.results || state.results.sheets.length === 0) {
+                alert('No results to download');
+                return;
+            }
+            
+            for (let i = 0; i < Math.min(6, state.results.sheets.length); i++) {
+                const sheet = state.results.sheets[i];
+                const svgContent = generateSVGString(sheet, i);
+                downloadFile(svgContent, `sheet-${i+1}.svg`, 'image/svg+xml');
+            }
+        });
+
+        // Generate SVG string for download
+        function generateSVGString(sheet, index) {
+            const svgNS = "http://www.w3.org/2000/svg";
+            const svg = document.createElementNS(svgNS, "svg");
+            svg.setAttribute("xmlns", svgNS);
+            svg.setAttribute("viewBox", `0 0 ${sheet.width} ${sheet.height}`);
+            svg.setAttribute("width", `${sheet.width}cm`);
+            svg.setAttribute("height", `${sheet.height}cm`);
+            
+            // Draw sheet background
+            const rect = document.createElementNS(svgNS, "rect");
+            rect.setAttribute("width", sheet.width);
+            rect.setAttribute("height", sheet.height);
+            rect.setAttribute("fill", "#2d2d3d");
+            rect.setAttribute("stroke", "#444");
+            rect.setAttribute("stroke-width", "0.5");
+            svg.appendChild(rect);
+            
+            // Draw items
+            const colors = ['#4caf50', '#2196f3', '#ff9800', '#e91e63', '#9c27b0', '#00bcd4'];
+            
+            sheet.items.forEach(item => {
+                const jobIndex = state.jobs.findIndex(j => j.name === item.name);
+                const color = colors[jobIndex % colors.length];
+                
+                const itemRect = document.createElementNS(svgNS, "rect");
+                itemRect.setAttribute("x", item.x);
+                itemRect.setAttribute("y", item.y);
+                itemRect.setAttribute("width", item.width);
+                itemRect.setAttribute("height", item.height);
+                itemRect.setAttribute("fill", color);
+                itemRect.setAttribute("class", "job-rect");
+                itemRect.setAttribute("data-name", item.name);
+                svg.appendChild(itemRect);
+                
+                // Add text label if there's enough space
+                if (item.width > 5 && item.height > 3) {
+                    const text = document.createElementNS(svgNS, "text");
+                    text.setAttribute("x", item.x + item.width / 2);
+                    text.setAttribute("y", item.y + item.height / 2);
+                    text.setAttribute("class", "job-text");
+                    text.textContent = item.name;
+                    svg.appendChild(text);
+                }
+            });
+            
+            const serializer = new XMLSerializer();
+            return serializer.serializeToString(svg);
+        }
+
+        // Export JSON
+        elements.exportJSON.addEventListener('click', () => {
+            const data = {
+                jobs: state.jobs,
+                stockSheets: state.stockSheets
+            };
+            
+            const jsonString = JSON.stringify(data, null, 2);
+            downloadFile(jsonString, 'offset-ganging-data.json', 'application/json');
+        });
+
+        // Import JSON
+        elements.importJSON.addEventListener('click', () => {
+            elements.importFile.click();
+        });
+
+        elements.importFile.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    if (data.jobs && Array.isArray(data.jobs)) {
+                        state.jobs = data.jobs;
+                    }
+                    
+                    if (data.stockSheets && Array.isArray(data.stockSheets)) {
+                        state.stockSheets = data.stockSheets;
+                    }
+                    
+                    renderJobsTable();
+                    renderStockTable();
+                    alert('Data imported successfully');
+                } catch (error) {
+                    alert('Error importing JSON: ' + error.message);
+                }
+            };
+            reader.readAsText(file);
+            
+            // Reset the file input
+            event.target.value = '';
+        });
+
+        // Download file utility function
+        function downloadFile(content, fileName, contentType) {
+            const blob = new Blob([content], { type: contentType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 0);
+        }
+
+        // Initialize the application
+        initDemoData();
+    </script>
+</body>
+</html>
